@@ -511,11 +511,42 @@
             listPrice: book.saleInfo?.listPrice
           };
           note = "Informations préremplies depuis Google Books. Vérifiez le titre et le numéro du tome.";
-        } else {
-          note = "ISBN introuvable dans Google Books : vous pouvez renseigner les informations manuellement.";
         }
       } catch (error) {
-        note = "Google Books est indisponible (" + error.message + "). Vous pouvez saisir les informations manuellement.";
+        console.warn("Google Books indisponible :", error);
+      }
+
+      if (!info) {
+        try {
+          const openLibraryUrl =
+            "https://openlibrary.org/api/books?bibkeys=" +
+            encodeURIComponent("ISBN:" + isbn) +
+            "&format=json&jscmd=data";
+          const response = await fetch(openLibraryUrl);
+          if (!response.ok) {
+            throw new Error("Open Library répond avec le statut " + response.status + ".");
+          }
+          const payload = await response.json();
+          const book = payload["ISBN:" + isbn];
+          if (book?.title) {
+            info = {
+              title: book.title,
+              publisher: book.publishers?.[0]?.name || "",
+              publishedDate: book.publish_date || "",
+              imageLinks: {
+                thumbnail: book.cover?.large || book.cover?.medium || book.cover?.small || ""
+              },
+              listPrice: null
+            };
+            note = "Informations préremplies depuis Open Library. Vérifiez le titre et le numéro du tome.";
+          }
+        } catch (error) {
+          console.warn("Open Library indisponible :", error);
+        }
+      }
+
+      if (!info) {
+        note = "ISBN introuvable dans Google Books et Open Library : vous pouvez renseigner les informations manuellement.";
       }
 
       const volumeInfo = info || {};

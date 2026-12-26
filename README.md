@@ -67,7 +67,7 @@ La configuration Supabase est stockée dans le `localStorage` de ce navigateur. 
 
 ### Essai rapide
 
-- **Scanner :** testez la saisie manuelle avec un ISBN valide. La caméra nécessite l'autorisation du navigateur et une origine HTTPS ; elle lit les codes EAN-13. Le navigateur interroge Google Books pour préremplir les champs, mais vous pouvez corriger les métadonnées avant l'ajout.
+- **Scanner :** testez la saisie manuelle avec un ISBN valide. La caméra nécessite l'autorisation du navigateur et une origine HTTPS ; elle lit les codes EAN-13. Le navigateur interroge Google Books puis Open Library en fallback pour préremplir les champs ; vous pouvez toujours corriger les métadonnées avant l'ajout.
 - **Manquants :** la vue utilise `total_volumes_vf` et le numéro `owned` le plus élevé pour établir la plage à vérifier. Tout tome déjà enregistré dans cette plage (y compris `wishlist` ou `ordered`) est considéré comme présent et n'apparaît pas dans la liste. Le trigger augmente `total_volumes_vf` lors de l'insertion ou de la mise à jour d'un tome, quel que soit son statut ; il ne le diminue pas lors d'une suppression.
 - **Prêts :** prêtez un tome déjà possédé depuis son résultat de scan ; son retour peut ensuite être enregistré dans l'onglet **Prêts**.
 - Les données de collection nécessitent une connexion réseau. Le service worker met en cache quelques fichiers de la coque PWA, pas une copie hors ligne de la base.
@@ -100,7 +100,7 @@ $env:SUPABASE_SERVICE_KEY = "<cle-secrete-sb_secret-ou-service_role>"
 python scripts/bulk_import.py
 ```
 
-Le script vérifie le chiffre de contrôle, convertit les ISBN-10 au format ISBN-13, consulte Google Books puis Open Library, et ignore les ISBN ou tomes déjà présents. Si aucun numéro de tome ne peut être reconnu dans les métadonnées, il signale l'échec au lieu de choisir un numéro arbitraire. Le script utilise la clé privilégiée : ne publiez ni `isbns.txt` s'il contient des données privées, ni vos variables d'environnement, ni la clé.
+Le script vérifie le chiffre de contrôle, convertit les ISBN-10 au format ISBN-13, consulte Google Books puis Open Library en fallback, et ignore les ISBN ou tomes déjà présents. Si aucun numéro de tome ne peut être reconnu dans les métadonnées, il signale l'échec au lieu de choisir un numéro arbitraire. Le script utilise la clé privilégiée : ne publiez ni `isbns.txt` s'il contient des données privées, ni vos variables d'environnement, ni la clé.
 
 Pour choisir un autre fichier : `python scripts/bulk_import.py --file "C:\chemin\isbns.txt"`.
 
@@ -120,3 +120,4 @@ Le manifeste et l'icône SVG fournissent les métadonnées d'installation. Le mo
 - [`scripts/bulk_import.py`](./scripts/bulk_import.py) : import local d'ISBN.
 - [`scripts/check_releases.py`](./scripts/check_releases.py) : alertes RSS vers Discord.
 - [`.github/workflows/releases.yml`](./.github/workflows/releases.yml) : exécution quotidienne des alertes.
+- [`CHANGELOG.md`](./CHANGELOG.md) : historique des évolutions et corrections.

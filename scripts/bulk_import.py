@@ -124,7 +124,10 @@ def lookup_metadata(isbn: str, http: requests.Session) -> dict[str, Any] | None:
         return metadata
 
     try:
-        return open_library_metadata(isbn, http)
+        metadata = open_library_metadata(isbn, http)
+        if metadata:
+            print(f"{isbn}: métadonnées obtenues via Open Library.", file=sys.stderr)
+        return metadata
     except requests.RequestException as error:
         print(f"Open Library indisponible pour {isbn}: {error}", file=sys.stderr)
         return None
