@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mangathèque">
+  <meta name="description" content="Gérez votre collection de mangas papier.">
+  <title>Mangathèque</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: dark; }
+    body { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    button, input { min-height: 44px; }
+    #reader { overflow: hidden; border-radius: 0.75rem; }
+    #reader video { object-fit: cover; }
+  </style>
+</head>
+<body class="min-h-screen bg-gray-950 text-gray-100 antialiased">
+  <div class="mx-auto min-h-screen max-w-2xl px-4 pb-8 pt-6 sm:px-6">
+    <header class="mb-6 flex items-center justify-between gap-3">
+      <a class="flex items-center gap-3 text-xl font-bold tracking-tight" href="./" aria-label="Mangathèque, accueil">
+        <img src="./icon.svg" alt="" class="h-10 w-10 rounded-xl">
+        <span>Mangathèque</span>
+      </a>
+      <button id="sign-out" type="button" class="hidden rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-800">Déconnexion</button>
+    </header>
+
+    <main>
+      <section id="auth-screen" class="rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl sm:p-7">
+        <h1 class="text-2xl font-bold">Connexion</h1>
+        <p class="mt-2 text-sm text-gray-400">Connectez-vous avec votre compte Supabase pour accéder à votre collection.</p>
+
+        <form id="config-form" class="mt-6 space-y-3 rounded-xl border border-gray-800 bg-gray-950 p-4">
+          <h2 class="font-semibold">Configuration Supabase</h2>
+          <label class="block text-sm text-gray-300" for="supabase-url">URL du projet</label>
+          <input id="supabase-url" name="url" type="url" required autocomplete="url" placeholder="https://votre-projet.supabase.co" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-white placeholder:text-gray-600">
+          <label class="block text-sm text-gray-300" for="supabase-key">Clé publique anon / publishable</label>
+          <input id="supabase-key" name="key" type="password" required autocomplete="off" placeholder="Clé publique Supabase" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-white placeholder:text-gray-600">
+          <button type="submit" class="w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Enregistrer et connecter</button>
+          <p class="text-xs leading-relaxed text-gray-500">La configuration est conservée uniquement dans ce navigateur. Utilisez exclusivement la clé publique, jamais la clé service_role.</p>
+        </form>
+
+        <form id="sign-in-form" class="mt-6 hidden space-y-3">
+          <label class="block text-sm text-gray-300" for="email">Adresse e-mail</label>
+          <input id="email" name="email" type="email" required autocomplete="username" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-white">
+          <label class="block text-sm text-gray-300" for="password">Mot de passe</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-white">
+          <button type="submit" class="w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Se connecter</button>
+        </form>
+        <p id="auth-message" class="mt-4 min-h-6 text-sm" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="app-screen" class="hidden">
+        <nav class="mb-5 grid grid-cols-3 gap-2 rounded-xl border border-gray-800 bg-gray-900 p-2" aria-label="Sections">
+          <button type="button" data-tab="scanner" aria-selected="true" class="tab-button rounded-lg bg-orange-500 px-3 py-3 text-sm font-semibold text-gray-950">Scanner</button>
+          <button type="button" data-tab="missing" aria-selected="false" class="tab-button rounded-lg px-3 py-3 text-sm font-semibold text-gray-300 hover:bg-gray-800">Manquants</button>
+          <button type="button" data-tab="loans" aria-selected="false" class="tab-button rounded-lg px-3 py-3 text-sm font-semibold text-gray-300 hover:bg-gray-800">Prêts</button>
+        </nav>
+
+        <section id="tab-scanner" class="tab-panel space-y-4">
+          <div class="rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5">
+            <h1 class="text-xl font-bold">Scanner un manga</h1>
+            <p class="mt-1 text-sm text-gray-400">Pointez la caméra vers le code-barres EAN-13 ou saisissez l'ISBN.</p>
+            <div class="mt-4">
+              <div id="reader" class="mx-auto min-h-0 max-w-md bg-gray-950"></div>
+              <div class="mt-3 grid grid-cols-2 gap-3">
+                <button id="start-camera" type="button" class="rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Activer la caméra</button>
+                <button id="stop-camera" type="button" class="rounded-lg border border-gray-700 px-4 py-3 font-semibold hover:bg-gray-800" disabled>Arrêter</button>
+              </div>
+            </div>
+            <form id="isbn-form" class="mt-5 flex gap-2">
+              <label class="sr-only" for="isbn-input">ISBN du manga</label>
+              <input id="isbn-input" name="isbn" inputmode="numeric" autocomplete="off" placeholder="ISBN-10 ou ISBN-13" class="min-w-0 flex-1 rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-white placeholder:text-gray-600">
+              <button type="submit" class="rounded-lg border border-gray-600 px-4 py-3 font-semibold hover:bg-gray-800">Vérifier</button>
+            </form>
+          </div>
+
+          <div id="scan-result" class="hidden rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5"></div>
+          <form id="new-volume-form" class="hidden space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5">
+            <h2 class="text-lg font-bold">Ajouter le tome</h2>
+            <p id="metadata-note" class="text-sm text-gray-400"></p>
+            <label class="block text-sm text-gray-300" for="series-title">Titre de la série</label>
+            <input id="series-title" name="series-title" required class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm text-gray-300" for="volume-number">Numéro du tome</label>
+                <input id="volume-number" name="volume-number" type="number" min="1" step="1" required class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+              </div>
+              <div>
+                <label class="block text-sm text-gray-300" for="publisher">Éditeur</label>
+                <input id="publisher" name="publisher" class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+              </div>
+            </div>
+            <label class="block text-sm text-gray-300" for="volume-isbn">ISBN</label>
+            <input id="volume-isbn" name="volume-isbn" required readonly class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-gray-400">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm text-gray-300" for="purchase-price">Prix payé (€)</label>
+                <input id="purchase-price" name="purchase-price" type="number" min="0" max="999.99" step="0.01" inputmode="decimal" class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+              </div>
+              <div>
+                <label class="block text-sm text-gray-300" for="retail-price">Prix neuf (€)</label>
+                <input id="retail-price" name="retail-price" type="number" min="0" max="999.99" step="0.01" inputmode="decimal" class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+              </div>
+            </div>
+            <button type="submit" class="w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Enregistrer dans ma collection</button>
+          </form>
+        </section>
+
+        <section id="tab-missing" class="tab-panel hidden">
+          <div class="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold">Tomes manquants</h1>
+              <p class="mt-1 text-sm text-gray-400">Budget restant estimé à partir du prix neuf moyen connu.</p>
+            </div>
+            <button type="button" data-refresh="missing" class="rounded-lg border border-gray-700 px-4 py-2 text-sm hover:bg-gray-800">Actualiser</button>
+          </div>
+          <div id="missing-list" class="space-y-3"></div>
+        </section>
+
+        <section id="tab-loans" class="tab-panel hidden">
+          <div class="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-bold">Tomes prêtés</h1>
+              <p class="mt-1 text-sm text-gray-400">Retrouvez les mangas actuellement prêtés.</p>
+            </div>
+            <button type="button" data-refresh="loans" class="rounded-lg border border-gray-700 px-4 py-2 text-sm hover:bg-gray-800">Actualiser</button>
+          </div>
+          <div id="loans-list" class="space-y-3"></div>
+        </section>
+
+        <p id="app-message" class="mt-4 min-h-6 text-sm" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    "use strict";
+
+    const CONFIG_STORAGE_KEY = "mangatheque.supabase.config";
+    const elements = {
+      authScreen: document.getElementById("auth-screen"),
+      appScreen: document.getElementById("app-screen"),
+      configForm: document.getElementById("config-form"),
+      signInForm: document.getElementById("sign-in-form"),
+      signOut: document.getElementById("sign-out"),
+      supabaseUrl: document.getElementById("supabase-url"),
+      supabaseKey: document.getElementById("supabase-key"),
+      authMessage: document.getElementById("auth-message"),
+      appMessage: document.getElementById("app-message"),
+      isbnForm: document.getElementById("isbn-form"),
+      isbnInput: document.getElementById("isbn-input"),
+      scanResult: document.getElementById("scan-result"),
+      newVolumeForm: document.getElementById("new-volume-form"),
+      metadataNote: document.getElementById("metadata-note"),
+      missingList: document.getElementById("missing-list"),
+      loansList: document.getElementById("loans-list"),
+      cameraStart: document.getElementById("start-camera"),
+      cameraStop: document.getElementById("stop-camera")
+    };
+
+    let client = null;
+    let authSubscription = null;
+    let scanner = null;
+    let activeTab = "scanner";
+    let scannedIsbn = "";
+    let scanInProgress = false;
+
+    function showMessage(message, isError) {
+      const target = elements.appScreen.classList.contains("hidden")
+        ? elements.authMessage
+        : elements.appMessage;
+      target.textContent = message;
+      target.className = "mt-4 min-h-6 text-sm " + (isError ? "text-red-300" : "text-emerald-300");
+    }
+
+    function showScanMessage(message, isError) {
+      elements.scanResult.replaceChildren();
+      const paragraph = document.createElement("p");
+      paragraph.className = isError ? "text-sm text-red-300" : "text-sm text-gray-200";
+      paragraph.textContent = message;
+      elements.scanResult.append(paragraph);
+      elements.scanResult.classList.remove("hidden");
+    }
+
+    function safeText(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function normalizeIsbn(value) {
+      return value.replace(/[\s-]/g, "").toUpperCase();
+    }
+
+    function canonicalizeIsbn(value) {
+      const isbn = normalizeIsbn(value);
+      if (/^\d{13}$/.test(isbn)) {
+        const sum = [...isbn.slice(0, 12)].reduce((total, digit, index) =>
+          total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+        return (10 - sum % 10) % 10 === Number(isbn[12]) ? isbn : null;
+      }
+      if (/^\d{9}[\dX]$/.test(isbn)) {
+        const sum = [...isbn].reduce((total, digit, index) =>
+          total + (10 - index) * (digit === "X" ? 10 : Number(digit)), 0);
+        if (sum % 11 !== 0) return null;
+        const prefix = "978" + isbn.slice(0, 9);
+        const checksum = [...prefix].reduce((total, digit, index) =>
+          total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+        return prefix + String((10 - checksum % 10) % 10);
+      }
+      return null;
+    }
+
+    function extractSeriesInfo(title) {
+      const match = title.match(/\b(?:tome|vol(?:ume)?\.?|n[°ºo.]?)\s*#?\s*0*(\d{1,4})\b/i);
+      if (!match) return { title: title.trim(), volumeNumber: "" };
+      const seriesTitle = title.replace(match[0], "").replace(/[\s,:;|()[\]-]+$/g, "").trim();
+      return { title: seriesTitle || title.trim(), volumeNumber: match[1] };
+    }
+
+    function setAuthenticated(isAuthenticated) {
+      elements.authScreen.classList.toggle("hidden", isAuthenticated);
+      elements.appScreen.classList.toggle("hidden", !isAuthenticated);
+      elements.signOut.classList.toggle("hidden", !isAuthenticated);
+      if (!isAuthenticated) {
+        stopCamera();
+        elements.signInForm.reset();
+        elements.appMessage.textContent = "";
+      }
+    }
+
+    function getSavedConfig() {
+      const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }
+
+    async function initializeSupabase(config) {
+      if (authSubscription) {
+        authSubscription.unsubscribe();
+        authSubscription = null;
+      }
+      client = window.supabase.createClient(config.url, config.key, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      authSubscription = client.auth.onAuthStateChange((_event, session) => {
+        setAuthenticated(Boolean(session));
+      }).data.subscription;
+      const authenticated = Boolean(sessionData.session);
+      setAuthenticated(authenticated);
+      elements.signInForm.classList.toggle("hidden", false);
+      if (authenticated) {
+        void refreshActiveTab();
+      }
+    }
+
+    function setActiveTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll(".tab-button").forEach((button) => {
+        const selected = button.dataset.tab === tabName;
+        button.setAttribute("aria-selected", String(selected));
+        button.className = selected
+          ? "tab-button rounded-lg bg-orange-500 px-3 py-3 text-sm font-semibold text-gray-950"
+          : "tab-button rounded-lg px-3 py-3 text-sm font-semibold text-gray-300 hover:bg-gray-800";
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("hidden", panel.id !== "tab-" + tabName);
+      });
+      if (tabName !== "scanner") stopCamera();
+      void refreshActiveTab();
+    }
+
+    async function refreshActiveTab() {
+      if (!client) return;
+      try {
+        if (activeTab === "missing") await loadMissingVolumes();
+        if (activeTab === "loans") await loadLoans();
+      } catch (error) {
+        showMessage("Impossible de charger les données : " + error.message, true);
+      }
+    }
+
+    async function loadMissingVolumes() {
+      const { data, error } = await client
+        .from("shopping_list_compact")
+        .select("series_id,title,missing_numbers,missing_count,estimated_cost")
+        .order("title");
+      if (error) throw error;
+      elements.missingList.replaceChildren();
+      if (!data || data.length === 0) {
+        elements.missingList.innerHTML = '<p class="rounded-xl border border-gray-800 bg-gray-900 p-4 text-gray-400">Aucun tome manquant connu.</p>';
+        return;
+      }
+      elements.missingList.innerHTML = data.map((item) => `
+        <article class="rounded-xl border border-gray-800 bg-gray-900 p-4">
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="font-semibold">${safeText(item.title)}</h2>
+            <span class="shrink-0 rounded-full bg-gray-800 px-3 py-1 text-xs">${Number(item.missing_count)} tome(s)</span>
+          </div>
+          <p class="mt-2 text-sm text-gray-400">Tomes : ${safeText(item.missing_numbers)}</p>
+          <p class="mt-2 text-sm text-orange-300">Budget estimé : ${formatPrice(item.estimated_cost)} €</p>
+        </article>`).join("");
+    }
+
+    async function loadLoans() {
+      const { data, error } = await client
+        .from("volumes")
+        .select("id,volume_number,loaned_to,loaned_at,is_read,series(title)")
+        .not("loaned_to", "is", null)
+        .order("loaned_at", { ascending: true });
+      if (error) throw error;
+      elements.loansList.replaceChildren();
+      if (!data || data.length === 0) {
+        elements.loansList.innerHTML = '<p class="rounded-xl border border-gray-800 bg-gray-900 p-4 text-gray-400">Aucun tome prêté actuellement.</p>';
+        return;
+      }
+      elements.loansList.innerHTML = data.map((volume) => `
+        <article class="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900 p-4">
+          <div class="min-w-0">
+            <h2 class="truncate font-semibold">${safeText(volume.series?.title || "Série inconnue")} — tome ${Number(volume.volume_number)}</h2>
+            <p class="mt-1 text-sm text-gray-400">Prêté à ${safeText(volume.loaned_to)}${volume.loaned_at ? " · " + safeText(volume.loaned_at) : ""}</p>
+          </div>
+          <button type="button" data-return-volume="${safeText(volume.id)}" class="shrink-0 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold hover:bg-emerald-600">Rendu ✓</button>
+        </article>`).join("");
+    }
+
+    function formatPrice(value) {
+      const number = Number(value);
+      return Number.isFinite(number)
+        ? number.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : "0,00";
+    }
+
+    async function stopCamera() {
+      if (!scanner || !scanner.isScanning) {
+        elements.cameraStop.disabled = true;
+        return;
+      }
+      try {
+        await scanner.stop();
+        await scanner.clear();
+      } catch (error) {
+        showMessage("Impossible d'arrêter la caméra : " + error.message, true);
+      } finally {
+        elements.cameraStop.disabled = true;
+      }
+    }
+
+    async function startCamera() {
+      if (!window.Html5Qrcode) {
+        showMessage("Le lecteur de codes-barres n'a pas pu être chargé.", true);
+        return;
+      }
+      if (scanner?.isScanning) return;
+      scanner = new Html5Qrcode("reader", {
+        formatsToSupport: [Html5QrcodeSupportedFormats.EAN_13],
+        verbose: false
+      });
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 280, height: 130 }, aspectRatio: 1.8 },
+          async (decodedText) => {
+            if (scanInProgress) return;
+            scanInProgress = true;
+            const isbn = normalizeIsbn(decodedText);
+            if (navigator.vibrate) navigator.vibrate(80);
+            try {
+              await stopCamera();
+              await processIsbn(isbn);
+            } finally {
+              scanInProgress = false;
+            }
+          },
+          () => {}
+        );
+        elements.cameraStop.disabled = false;
+        showMessage("Caméra activée. Placez le code EAN-13 dans le cadre.", false);
+      } catch (error) {
+        elements.cameraStop.disabled = true;
+        try {
+          await scanner.clear();
+        } catch (clearError) {
+          console.error("Nettoyage du lecteur impossible :", clearError);
+        }
+        showMessage("Impossible d'activer la caméra. Vérifiez l'autorisation et l'accès HTTPS : " + error.message, true);
+      }
+    }
+
+    async function processIsbn(rawValue) {
+      const isbn = canonicalizeIsbn(rawValue);
+      if (!isbn) {
+        showScanMessage("ISBN invalide : vérifiez ses chiffres de contrôle (ISBN-10 ou ISBN-13).", true);
+        return;
+      }
+      if (!client) {
+        showScanMessage("Connectez-vous à Supabase avant de scanner un tome.", true);
+        return;
+      }
+
+      scannedIsbn = isbn;
+      elements.isbnInput.value = isbn;
+      elements.newVolumeForm.classList.add("hidden");
+      showScanMessage("Recherche de l'ISBN dans votre collection…", false);
+      const { data: existing, error } = await client
+        .from("volumes")
+        .select("id,volume_number,isbn,status,is_read,loaned_to,loaned_at,series(title,publisher,cover_url)")
+        .eq("isbn", isbn)
+        .maybeSingle();
+      if (error) {
+        showScanMessage("Erreur Supabase : " + error.message, true);
+        return;
+      }
+      if (existing) {
+        renderExistingVolume(existing);
+        return;
+      }
+      await lookupBookMetadata(isbn);
+    }
+
+    function renderExistingVolume(volume) {
+      elements.scanResult.replaceChildren();
+      const status = volume.status === "owned" ? "Déjà possédé" : `Déjà enregistré · ${volume.status}`;
+      const summary = document.createElement("div");
+      summary.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-flex rounded-full bg-emerald-900 px-3 py-1 text-xs font-semibold text-emerald-200">${safeText(status)}</span>
+            <h2 class="mt-3 text-lg font-bold">${safeText(volume.series?.title || "Série inconnue")} — tome ${Number(volume.volume_number)}</h2>
+            <p class="mt-1 text-sm text-gray-400">${volume.is_read ? "Lu" : "Non lu"}${volume.loaned_to ? " · Prêté à " + safeText(volume.loaned_to) : ""}</p>
+          </div>
+        </div>`;
+      const actions = document.createElement("div");
+      actions.className = "mt-4 flex flex-wrap gap-2";
+      if (volume.status === "owned") {
+        const readButton = document.createElement("button");
+        readButton.type = "button";
+        readButton.className = "rounded-lg border border-gray-600 px-4 py-3 text-sm font-semibold hover:bg-gray-800";
+        readButton.textContent = volume.is_read ? "Marquer non lu" : "Marquer lu";
+        readButton.addEventListener("click", () => updateVolume(volume.id, { is_read: !volume.is_read }, "État de lecture mis à jour."));
+        actions.append(readButton);
+        if (volume.loaned_to) {
+          const returnButton = document.createElement("button");
+          returnButton.type = "button";
+          returnButton.className = "rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold hover:bg-emerald-600";
+          returnButton.textContent = "Rendu ✓";
+          returnButton.addEventListener("click", () => updateVolume(volume.id, { loaned_to: null, loaned_at: null }, "Tome marqué comme rendu."));
+          actions.append(returnButton);
+        } else {
+          const loanButton = document.createElement("button");
+          loanButton.type = "button";
+          loanButton.className = "rounded-lg border border-gray-600 px-4 py-3 text-sm font-semibold hover:bg-gray-800";
+          loanButton.textContent = "Enregistrer un prêt";
+          loanButton.addEventListener("click", () => promptLoan(volume));
+          actions.append(loanButton);
+        }
+      }
+      elements.scanResult.append(summary, actions);
+      elements.scanResult.classList.remove("hidden");
+      elements.newVolumeForm.classList.add("hidden");
+    }
+
+    async function updateVolume(volumeId, changes, successMessage) {
+      const { error } = await client.from("volumes").update(changes).eq("id", volumeId);
+      if (error) {
+        showMessage("Mise à jour impossible : " + error.message, true);
+        return;
+      }
+      showMessage(successMessage, false);
+      if (activeTab === "loans") await loadLoans();
+      if (scannedIsbn) await processIsbn(scannedIsbn);
+    }
+
+    async function promptLoan(volume) {
+      const borrower = window.prompt("À qui prêtez-vous ce tome ?");
+      if (borrower === null) return;
+      const name = borrower.trim();
+      if (!name) {
+        showMessage("Le nom de l'emprunteur ne peut pas être vide.", true);
+        return;
+      }
+      await updateVolume(volume.id, {
+        loaned_to: name,
+        loaned_at: new Date().toISOString().slice(0, 10)
+      }, "Prêt enregistré.");
+    }
+
+    async function lookupBookMetadata(isbn) {
+      let note = "Complétez les informations manquantes avant l'enregistrement.";
+      let info = null;
+      try {
+        const response = await fetch(
+          "https://www.googleapis.com/books/v1/volumes?q=" + encodeURIComponent("isbn:" + isbn) + "&maxResults=1"
+        );
+        if (!response.ok) throw new Error("Google Books répond avec le statut " + response.status + ".");
+        const payload = await response.json();
+        const book = payload.items?.[0];
+        if (book?.volumeInfo) {
+          info = {
+            ...book.volumeInfo,
+            listPrice: book.saleInfo?.listPrice
+          };
+          note = "Informations préremplies depuis Google Books. Vérifiez le titre et le numéro du tome.";
+        } else {
+          note = "ISBN introuvable dans Google Books : vous pouvez renseigner les informations manuellement.";
+        }
+      } catch (error) {
+        note = "Google Books est indisponible (" + error.message + "). Vous pouvez saisir les informations manuellement.";
+      }
+
+      const volumeInfo = info || {};
+      const titleData = extractSeriesInfo(volumeInfo.title || "");
+      document.getElementById("series-title").value = titleData.title;
+      document.getElementById("volume-number").value = titleData.volumeNumber;
+      document.getElementById("publisher").value = volumeInfo.publisher || "";
+      document.getElementById("volume-isbn").value = isbn;
+      const coverUrl = volumeInfo.imageLinks?.thumbnail || "";
+      elements.newVolumeForm.dataset.coverUrl = coverUrl.startsWith("https://") ? coverUrl : "";
+      const retailValue = bookRetailPrice(info);
+      const retailPrice = retailValue === "" ? Number.NaN : Number(retailValue);
+      document.getElementById("retail-price").value =
+        Number.isFinite(retailPrice) && retailPrice >= 0 && retailPrice <= 999.99 ? retailPrice.toFixed(2) : "";
+      document.getElementById("purchase-price").value = "";
+      elements.metadataNote.textContent = note;
+      elements.newVolumeForm.classList.remove("hidden");
+      showScanMessage("ISBN absent de votre base. Vérifiez les informations ci-dessous.", false);
+    }
+
+    function bookRetailPrice(info) {
+      if (!info) return "";
+      return info.listPrice?.amount || "";
+    }
+
+    async function addVolume(event) {
+      event.preventDefault();
+      const title = document.getElementById("series-title").value.trim();
+      const volumeNumber = Number(document.getElementById("volume-number").value);
+      const publisher = document.getElementById("publisher").value.trim();
+      const purchaseRaw = document.getElementById("purchase-price").value;
+      const retailRaw = document.getElementById("retail-price").value;
+      if (!title || !Number.isInteger(volumeNumber) || volumeNumber < 1) {
+        showMessage("Le titre et un numéro de tome entier positif sont obligatoires.", true);
+        return;
+      }
+
+      try {
+        const { data: seriesMatches, error: findError } = await client
+          .from("series")
+          .select("id")
+          .eq("title", title)
+          .limit(1);
+        if (findError) throw findError;
+        let seriesId = seriesMatches?.[0]?.id;
+        if (!seriesId) {
+          const { data: createdSeries, error: createSeriesError } = await client
+            .from("series")
+            .insert({
+              title,
+              publisher: publisher || null,
+              cover_url: elements.newVolumeForm.dataset.coverUrl || null
+            })
+            .select("id")
+            .single();
+          if (createSeriesError) throw createSeriesError;
+          seriesId = createdSeries.id;
+        }
+
+        const { error: insertError } = await client.from("volumes").insert({
+          series_id: seriesId,
+          volume_number: volumeNumber,
+          isbn: scannedIsbn,
+          status: "owned",
+          purchase_price: purchaseRaw === "" ? null : Number(purchaseRaw),
+          retail_price: retailRaw === "" ? null : Number(retailRaw)
+        });
+        if (insertError) throw insertError;
+
+        elements.newVolumeForm.classList.add("hidden");
+        showScanMessage(`Tome ${volumeNumber} de « ${title} » ajouté à votre collection.`, false);
+        showMessage("Ajout terminé.", false);
+        if (navigator.vibrate) navigator.vibrate([45, 35, 45]);
+      } catch (error) {
+        showMessage("Ajout impossible : " + error.message, true);
+      }
+    }
+
+    elements.configForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const url = elements.supabaseUrl.value.trim().replace(/\/+$/, "");
+      const key = elements.supabaseKey.value.trim();
+      if (!/^https:\/\/[^/]+$/.test(url) || !key) {
+        showMessage("Saisissez une URL HTTPS Supabase valide et sa clé publique.", true);
+        return;
+      }
+      try {
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify({ url, key }));
+        await initializeSupabase({ url, key });
+        showMessage("Configuration Supabase enregistrée.", false);
+      } catch (error) {
+        showMessage("Connexion Supabase impossible : " + error.message, true);
+      }
+    });
+
+    elements.signInForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!client) return;
+      const formData = new FormData(elements.signInForm);
+      const { error } = await client.auth.signInWithPassword({
+        email: formData.get("email"),
+        password: formData.get("password")
+      });
+      if (error) {
+        showMessage("Connexion refusée : " + error.message, true);
+        return;
+      }
+      setAuthenticated(true);
+      showMessage("Connexion réussie.", false);
+      void refreshActiveTab();
+    });
+
+    elements.signOut.addEventListener("click", async () => {
+      if (!client) return;
+      const { error } = await client.auth.signOut();
+      if (error) {
+        showMessage("Déconnexion impossible : " + error.message, true);
+        return;
+      }
+      setAuthenticated(false);
+    });
+
+    elements.isbnForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      await processIsbn(elements.isbnInput.value);
+    });
+    elements.newVolumeForm.addEventListener("submit", addVolume);
+    elements.cameraStart.addEventListener("click", startCamera);
+    elements.cameraStop.addEventListener("click", stopCamera);
+
+    document.querySelectorAll(".tab-button").forEach((button) => {
+      button.addEventListener("click", () => setActiveTab(button.dataset.tab));
+    });
+    document.querySelectorAll("[data-refresh]").forEach((button) => {
+      button.addEventListener("click", () => void refreshActiveTab());
+    });
+    elements.loansList.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-return-volume]");
+      if (!button) return;
+      const { error } = await client
+        .from("volumes")
+        .update({ loaned_to: null, loaned_at: null })
+        .eq("id", button.dataset.returnVolume);
+      if (error) {
+        showMessage("Impossible d'enregistrer le retour : " + error.message, true);
+        return;
+      }
+      showMessage("Tome marqué comme rendu.", false);
+      await loadLoans();
+    });
+
+    try {
+      const savedConfig = getSavedConfig();
+      if (savedConfig?.url && savedConfig?.key) {
+        elements.supabaseUrl.value = savedConfig.url;
+        elements.supabaseKey.value = savedConfig.key;
+        initializeSupabase(savedConfig).catch((error) => {
+          showMessage("Connexion Supabase impossible : " + error.message, true);
+        });
+      }
+    } catch (error) {
+      showMessage("La configuration locale ne peut pas être lue : " + error.message, true);
+    }
+
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      navigator.serviceWorker.register("./sw.js").catch((error) => {
+        console.error("Service worker non enregistré :", error);
+      });
+    }
+  </script>
+</body>
+</html>
