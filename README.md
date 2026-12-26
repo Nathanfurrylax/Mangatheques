@@ -7,25 +7,32 @@ Application personnelle pour gérer une collection de mangas papier : page stati
 
 ## 1. Créer le projet Supabase
 
-1. Créez un projet dans le [tableau de bord Supabase](https://supabase.com/dashboard). Choisissez une région proche de vous. Conservez le mot de passe de la base dans un gestionnaire de mots de passe : **il n'est pas utilisé par cette application**.
+1. Créez un projet dans le [tableau de bord Supabase](https://supabase.com/dashboard). 
+   - Choisissez une région proche de vous.
+   - Conservez le mot de passe de la base dans un gestionnaire de mots de passe : **il n'est pas utilisé par cette application**.
 2. Attendez la fin de la création du projet.
 3. Dans **Project Settings → API Keys** (ou le bouton **Connect**, selon la version du tableau de bord), copiez :
    - l'URL du projet, de la forme `https://<project-ref>.supabase.co` ;
-   - la clé **Publishable**, de la forme `sb_publishable_...`. Une ancienne clé `anon` est également une clé publique utilisable par le navigateur.
-4. **Ne copiez jamais** une clé **Secret** (`sb_secret_...`) ou l'ancienne clé `service_role` dans `index.html`, dans GitHub Pages ou dans un message public. Ces clés privilégiées contournent les politiques RLS. Voir la documentation Supabase sur les [types de clés API](https://supabase.com/docs/guides/getting-started/api-keys).
+   - la clé **Publishable**, de la forme `sb_publishable_...`. 
+     > Une ancienne clé `anon` est également une clé publique utilisable par le navigateur.
+4. **Ne copiez jamais** une clé **Secret** (`sb_secret_...`) ou l'ancienne clé `service_role` dans `index.html`, dans GitHub Pages ou dans un message public. Ces clés privilégiées contournent les politiques RLS. 
+>[!IMPORTANT]
+> Voir la documentation Supabase sur les [types de clés API](https://supabase.com/docs/guides/getting-started/api-keys).
 
 ### Créer les tables et les vues
 
 1. Ouvrez **SQL Editor → New query**.
 2. Ouvrez [`schema.sql`](./schema.sql), copiez son contenu complet dans l'éditeur SQL et exécutez la requête.
 3. Attendez le résultat de réussite. Le script crée les trois tables, les contraintes, le trigger, les vues et les politiques RLS. Il est réexécutable pour ces objets.
-4. Dans **Table Editor**, vérifiez que `series`, `volumes` et `release_alerts_sent` existent. Dans **Database → Policies**, vérifiez que RLS est activé pour chacune et que la politique d'accès est destinée au rôle `authenticated`.
+4. Dans **Table Editor**, vérifiez que `series`, `volumes` et `release_alerts_sent` existent. 
+- Dans **Database → Policies**, vérifiez que RLS est activé pour chacune et que la politique d'accès est destinée au rôle `authenticated`.
 
 **Ne désactivez pas RLS.** N'ajoutez pas de politique `anon` et ne rendez pas les tables publiques. Les vues sont configurées avec `security_invoker = true` pour respecter les autorisations du demandeur. L'application utilise les vues `shopping_list_compact` et les tables sous une session authentifiée.
 
 ### Réglages API et base de données
 
-- **API / Data API :** laissez l'accès Data API et le schéma `public` exposé selon les réglages standards du projet ; l'application utilise l'API REST Supabase (`supabase-js`). La sécurité des opérations de collection repose sur RLS et les privilèges SQL créés par le script, pas sur le secret de base de données.
+- **API / Data API :** laissez l'accès Data API et le schéma `public` exposé selon les réglages standards du projet ; l'application utilise l'API REST Supabase (`supabase-js`). 
+   - La sécurité des opérations de collection repose sur RLS et les privilèges SQL créés par le script, pas sur le secret de base de données.
 - **Extensions PostgreSQL :** aucune activation manuelle n'est requise pour ce schéma sur PostgreSQL 15+.
 - **Mot de passe PostgreSQL, pooler, connexions réseau, fonctions Edge et Storage :** ne changez rien pour cette application ; ils ne sont pas utilisés.
 - Après l'exécution de `schema.sql`, ne supprimez pas les politiques ni les `GRANT` associés pour « réparer » un accès. En cas d'erreur d'autorisation, vérifiez d'abord que l'utilisateur est connecté, que le SQL a été exécuté en entier, et que les tables ont bien RLS activé.
