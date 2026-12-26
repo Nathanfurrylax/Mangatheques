@@ -1,4 +1,4 @@
-const CACHE_NAME = "mangatheque-shell-v1";
+const CACHE_NAME = "mangatheques-shell-v2";
 const SHELL_FILES = ["./", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

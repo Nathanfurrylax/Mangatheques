@@ -8,12 +8,16 @@ Le format est inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ### Ajouté
 
+- Refonte complète de l'interface avec une direction sombre, des ambiances lumineuses orange/bleu, des animations discrètes et une navigation tactile fixe sur mobile.
+- Nouvelle vue d'ensemble avec statistiques synchronisées : tomes possédés, lectures terminées, dépenses et valeur neuve.
+- Cartes modernisées pour les tomes manquants, les prêts et les résultats du scanner.
 - Fallback vers Open Library dans le scanner web lorsque Google Books ne répond pas, retourne un statut HTTP d'erreur ou ne connaît pas l'ISBN.
 - Affichage explicite de la source ayant fourni les métadonnées du tome.
 - Log indiquant l'utilisation d'Open Library dans l'import Python en masse.
 
 ### Corrigé
 
+- Correction du nom GitHub Pages dans la documentation : le dépôt est `Nathanfurrylax/Mangatheques`, avec un `s` final.
 - L'ISBN `9782373499759` (Bloom, tome 1, Nobi Nobi, 2025) peut maintenant être reconnu via Open Library lorsque Google Books ne retourne aucun résultat.
 - Validation améliorée du titre et du numéro de tome à partir des formats `Bloom, Tome 1`, `Tome 1`, `Vol. 1` et `Volume 1`.
 

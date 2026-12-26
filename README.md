@@ -2,7 +2,8 @@
 
 Application personnelle pour gérer une collection de mangas papier : page statique hébergée par GitHub Pages, base PostgreSQL et authentification Supabase, alertes quotidiennes par GitHub Actions et Discord. Aucun serveur applicatif ni étape de compilation n'est nécessaire.
 
-> **Avant de commencer :** l'offre gratuite de Supabase peut mettre en pause les projets peu actifs et impose des quotas. « Sans serveur à maintenir » ne signifie pas disponibilité garantie ni sauvegardes gratuites. Consultez les limites actuelles de Supabase et gardez une copie de vos données.
+> [WARNING] **Avant de commencer :** 
+> L'offre gratuite de Supabase peut mettre en pause les projets peu actifs et impose des quotas. « Sans serveur à maintenir » ne signifie pas disponibilité garantie ni sauvegardes gratuites. Consultez les limites actuelles de Supabase et gardez une copie de vos données.
 
 ## 1. Créer le projet Supabase
 
@@ -39,7 +40,7 @@ L'écran de l'application offre **uniquement la connexion par e-mail et mot de p
    - dans les options de ce fournisseur, laissez **Confirm email** activé (recommandé). Le compte créé dans le tableau de bord doit être confirmé avant la connexion si son statut le demande.
 2. Créez votre utilisateur depuis **Authentication → Users → Add user → Create new user**. Saisissez votre propre e-mail et un mot de passe fort. Si le formulaire propose **Auto Confirm User** ou **Confirm email**, activez cette option pour votre compte personnel afin de pouvoir vous connecter tout de suite.
 3. Dans **Authentication → URL Configuration** :
-   - réglez **Site URL** sur l'URL HTTPS exacte de votre site, avec le chemin du dépôt si c'est un site de projet, par exemple `https://mon-compte.github.io/mangatheque/` ;
+   - réglez **Site URL** sur l'URL HTTPS exacte de votre site, avec le chemin du dépôt si c'est un site de projet. Pour le dépôt réel `Mangatheques`, utilisez `https://Nathanfurrylax.github.io/Mangatheques/` ;
    - ajoutez cette même URL exacte à **Redirect URLs**. N'ajoutez pas `*` ou un joker large en production.
    
    La connexion par mot de passe actuelle ne redirige pas vers un fournisseur tiers. Ces URL restent néanmoins importantes comme destination par défaut d'Auth et si vous activez plus tard les liens de confirmation ou de récupération de compte. Consultez la documentation Supabase sur la [configuration des URL de redirection](https://supabase.com/docs/guides/auth/redirect-urls).
@@ -60,7 +61,7 @@ Ne réactivez pas **Allow new users to sign up** pour partager le site avec des 
 2. Dans le dépôt, ouvrez **Settings → Pages → Build and deployment**.
 3. Pour **Source**, sélectionnez **Deploy from a branch**.
 4. Choisissez la branche contenant les fichiers (souvent `main`) et le dossier `/(root)`, puis cliquez sur **Save**.
-5. Attendez la publication et ouvrez l'URL affichée dans Pages en HTTPS. Pour un dépôt nommé `mangatheque`, l'URL ressemble à `https://<compte>.github.io/mangatheque/`. Un dépôt `<compte>.github.io` est publié à la racine `https://<compte>.github.io/`.
+5. Attendez la publication et ouvrez l'URL affichée dans Pages en HTTPS. Ici, le dépôt réel est [`Nathanfurrylax/Mangatheques`](https://github.com/Nathanfurrylax/Mangatheques) ; son URL GitHub Pages sera donc `https://Nathanfurrylax.github.io/Mangatheques/`. Les noms de dépôt sont sensibles à la casse dans les URL : utilisez exactement `Mangatheques`, avec un `s` final. Un dépôt `<compte>.github.io` est publié à la racine `https://<compte>.github.io/`.
 6. Dans l'écran de connexion de Mangathèque, renseignez l'URL du projet Supabase et la clé **Publishable** (ou legacy `anon`). Cliquez **Enregistrer et connecter**, puis connectez-vous avec l'utilisateur créé à l'étape Auth.
 
 La configuration Supabase est stockée dans le `localStorage` de ce navigateur. Il faut la saisir à nouveau sur chaque appareil ou navigateur. Seule la clé publique peut y être stockée ; elle ne protège pas les données à elle seule, ce sont la session et RLS qui contrôlent les accès.

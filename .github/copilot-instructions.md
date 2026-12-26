@@ -1,4 +1,4 @@
-# Instructions Projet : Mangathèque (Local-First / Supabase / PWA)
+# Instructions Projet : Mangathèques (Local-First / Supabase / PWA)
 
 ## Architecture & Philosophie
 - **Zéro serveur & Zéro build** : Le front-end doit rester un fichier `index.html` autonome (HTML5 + Vanilla JS + Tailwind CSS CDN + Supabase JS CDN). Ne jamais introduire Webpack, Vite, React ou `node_modules`.

@@ -15,122 +15,303 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root { color-scheme: dark; }
-    body { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
+      background:
+        radial-gradient(circle at 15% -10%, rgba(249, 115, 22, .14), transparent 28rem),
+        radial-gradient(circle at 100% 30%, rgba(56, 189, 248, .07), transparent 24rem),
+        #090a0f;
+    }
     button, input { min-height: 44px; }
-    #reader { overflow: hidden; border-radius: 0.75rem; }
+    button, a, input { -webkit-tap-highlight-color: transparent; }
+    input { transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+    input:focus {
+      border-color: rgba(251, 146, 60, .85);
+      box-shadow: 0 0 0 4px rgba(249, 115, 22, .09);
+      outline: none;
+    }
+    .glass {
+      border: 1px solid rgba(255, 255, 255, .075);
+      background: linear-gradient(145deg, rgba(24, 24, 31, .94), rgba(13, 14, 20, .92));
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .22);
+      backdrop-filter: blur(18px);
+    }
+    .hero-panel {
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(249, 115, 22, .16), transparent 42%),
+        linear-gradient(145deg, #18181f, #0d0e13);
+    }
+    .hero-panel::after {
+      content: "";
+      position: absolute;
+      width: 13rem;
+      height: 13rem;
+      right: -5rem;
+      top: -6rem;
+      border: 1px solid rgba(251, 146, 60, .14);
+      border-radius: 999px;
+      box-shadow: 0 0 0 2.5rem rgba(251, 146, 60, .025), 0 0 0 5rem rgba(251, 146, 60, .018);
+    }
+    .metric-card {
+      border: 1px solid rgba(255, 255, 255, .065);
+      background: rgba(255, 255, 255, .028);
+      transition: transform .22s ease, border-color .22s ease, background .22s ease;
+    }
+    .metric-card:hover { transform: translateY(-2px); border-color: rgba(251, 146, 60, .22); }
+    .tab-button { transition: color .18s ease, background .18s ease, transform .18s ease; }
+    .tab-button:active { transform: scale(.96); }
+    .tab-button svg { transition: transform .18s ease; }
+    .tab-button[aria-selected="true"] svg { transform: translateY(-1px); }
+    .reader-shell {
+      position: relative;
+      min-height: 300px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .08);
+      border-radius: 1.25rem;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(251, 146, 60, .08), transparent 13rem),
+        #07080c;
+    }
+    #reader { min-height: 300px; border: 0; border-radius: 1.25rem; }
     #reader video { object-fit: cover; }
+    .reader-grid {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, transparent 4%, black 20%, black 80%, transparent 96%);
+    }
+    .scan-line {
+      pointer-events: none;
+      position: absolute;
+      z-index: 5;
+      left: 12%;
+      right: 12%;
+      top: 22%;
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #fb923c, transparent);
+      box-shadow: 0 0 18px rgba(251, 146, 60, .8);
+      animation: scan 2.8s ease-in-out infinite;
+    }
+    @keyframes scan {
+      0%, 100% { transform: translateY(0); opacity: .15; }
+      50% { transform: translateY(155px); opacity: 1; }
+    }
+    .enter { animation: enter .38s cubic-bezier(.2,.75,.25,1) both; }
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pulse-dot { animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse {
+      50% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .28); }
+      100% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+    @media (min-width: 640px) {
+      body { padding-bottom: 36px; }
+      #reader, .reader-shell { min-height: 360px; }
+    }
   </style>
 </head>
-<body class="min-h-screen bg-gray-950 text-gray-100 antialiased">
-  <div class="mx-auto min-h-screen max-w-2xl px-4 pb-8 pt-6 sm:px-6">
-    <header class="mb-6 flex items-center justify-between gap-3">
-      <a class="flex items-center gap-3 text-xl font-bold tracking-tight" href="./" aria-label="Mangathèque, accueil">
-        <img src="./icon.svg" alt="" class="h-10 w-10 rounded-xl">
-        <span>Mangathèque</span>
+<body class="min-h-screen text-stone-100 antialiased">
+  <div class="mx-auto min-h-screen max-w-3xl px-4 pb-8 pt-5 sm:px-6 sm:pt-7">
+    <header class="mb-5 flex items-center justify-between gap-3">
+      <a class="group flex items-center gap-3" href="./" aria-label="Mangathèque, accueil">
+        <span class="relative grid h-11 w-11 place-items-center rounded-2xl border border-orange-400/20 bg-orange-400/10 shadow-[0_10px_30px_rgba(249,115,22,.12)]">
+          <img src="./icon.svg" alt="" class="h-8 w-8 transition-transform duration-300 group-hover:rotate-3">
+          <span class="absolute -bottom-1 -right-1 h-2.5 w-2.5 rounded-full border-2 border-[#090a0f] bg-emerald-400 pulse-dot"></span>
+        </span>
+        <span>
+          <span class="block text-[10px] font-bold uppercase tracking-[0.28em] text-orange-300/70">Ma bibliothèque</span>
+          <span class="block text-xl font-bold tracking-tight">Mangathèque</span>
+        </span>
       </a>
-      <button id="sign-out" type="button" class="hidden rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-800">Déconnexion</button>
+      <button id="sign-out" type="button" class="hidden h-11 rounded-xl border border-white/10 bg-white/[0.035] px-3 text-sm font-semibold text-stone-300 transition hover:border-white/20 hover:bg-white/[0.07]">
+        <span aria-hidden="true">↗</span> Quitter
+      </button>
     </header>
 
     <main>
-      <section id="auth-screen" class="rounded-2xl border border-gray-800 bg-gray-900 p-5 shadow-xl sm:p-7">
-        <h1 class="text-2xl font-bold">Connexion</h1>
-        <p class="mt-2 text-sm text-gray-400">Connectez-vous avec votre compte Supabase pour accéder à votre collection.</p>
+      <section id="auth-screen" class="glass enter overflow-hidden rounded-[2rem]">
+        <div class="hero-panel px-6 pb-8 pt-7 sm:px-8">
+          <div class="relative z-10 max-w-md">
+            <span class="inline-flex items-center gap-2 rounded-full border border-orange-300/15 bg-orange-300/[0.07] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-orange-200">
+              <span class="h-1.5 w-1.5 rounded-full bg-orange-400"></span>
+              Votre collection privée
+            </span>
+            <h1 class="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Chaque tome raconte votre histoire.</h1>
+            <p class="mt-3 max-w-sm text-sm leading-6 text-stone-400">Retrouvez vos mangas, vos lectures et vos prêts depuis une bibliothèque pensée pour le mobile.</p>
+          </div>
+        </div>
 
-        <form id="config-form" class="mt-6 space-y-3 rounded-xl border border-gray-800 bg-gray-950 p-4">
-          <h2 class="font-semibold">Configuration Supabase</h2>
-          <label class="block text-sm text-gray-300" for="supabase-url">URL du projet</label>
-          <input id="supabase-url" name="url" type="url" required autocomplete="url" placeholder="https://votre-projet.supabase.co" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-white placeholder:text-gray-600">
-          <label class="block text-sm text-gray-300" for="supabase-key">Clé publique anon / publishable</label>
-          <input id="supabase-key" name="key" type="password" required autocomplete="off" placeholder="Clé publique Supabase" class="w-full rounded-lg border border-gray-700 bg-gray-900 px-3 py-2 text-white placeholder:text-gray-600">
-          <button type="submit" class="w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Enregistrer et connecter</button>
-          <p class="text-xs leading-relaxed text-gray-500">La configuration est conservée uniquement dans ce navigateur. Utilisez exclusivement la clé publique, jamais la clé service_role.</p>
-        </form>
+        <div class="px-5 pb-6 sm:px-8">
+          <form id="config-form" class="mt-5 space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-stone-200">Configurer Supabase</h2>
+              <p class="mt-1 text-xs text-stone-500">Ces informations restent dans ce navigateur.</p>
+            </div>
+            <div>
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-stone-500" for="supabase-url">URL du projet</label>
+              <input id="supabase-url" name="url" type="url" required autocomplete="url" placeholder="https://votre-projet.supabase.co" class="w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white placeholder:text-stone-600">
+            </div>
+            <div>
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-stone-500" for="supabase-key">Clé publique</label>
+              <input id="supabase-key" name="key" type="password" required autocomplete="off" placeholder="Publishable ou anon" class="w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white placeholder:text-stone-600">
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-orange-400 px-4 font-bold text-[#17120d] shadow-[0_14px_35px_rgba(249,115,22,.16)] transition hover:bg-orange-300 active:scale-[.98]">Enregistrer la configuration</button>
+            <p class="text-[11px] leading-5 text-stone-600">Utilisez uniquement une clé publishable ou anon. Jamais une clé secret/service_role.</p>
+          </form>
 
-        <form id="sign-in-form" class="mt-6 hidden space-y-3">
-          <label class="block text-sm text-gray-300" for="email">Adresse e-mail</label>
-          <input id="email" name="email" type="email" required autocomplete="username" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-white">
-          <label class="block text-sm text-gray-300" for="password">Mot de passe</label>
-          <input id="password" name="password" type="password" required autocomplete="current-password" class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-white">
-          <button type="submit" class="w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Se connecter</button>
-        </form>
+          <form id="sign-in-form" class="mt-6 hidden space-y-4 border-t border-white/[0.06] pt-6">
+            <div>
+              <h2 class="text-sm font-bold text-stone-200">Se connecter</h2>
+              <p class="mt-1 text-xs text-stone-500">Accédez à votre bibliothèque personnelle.</p>
+            </div>
+            <div>
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-stone-500" for="email">Adresse e-mail</label>
+              <input id="email" name="email" type="email" required autocomplete="username" class="w-full rounded-xl border border-white/10 bg-black/20 px-4 text-white">
+            </div>
+            <div>
+              <label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-stone-500" for="password">Mot de passe</label>
+              <input id="password" name="password" type="password" required autocomplete="current-password" class="w-full rounded-xl border border-white/10 bg-black/20 px-4 text-white">
+            </div>
+            <button type="submit" class="w-full rounded-xl bg-orange-400 px-4 font-bold text-[#17120d] transition hover:bg-orange-300 active:scale-[.98]">Entrer dans la mangathèque</button>
+          </form>
+        </div>
         <p id="auth-message" class="mt-4 min-h-6 text-sm" role="status" aria-live="polite"></p>
       </section>
 
       <section id="app-screen" class="hidden">
-        <nav class="mb-5 grid grid-cols-3 gap-2 rounded-xl border border-gray-800 bg-gray-900 p-2" aria-label="Sections">
-          <button type="button" data-tab="scanner" aria-selected="true" class="tab-button rounded-lg bg-orange-500 px-3 py-3 text-sm font-semibold text-gray-950">Scanner</button>
-          <button type="button" data-tab="missing" aria-selected="false" class="tab-button rounded-lg px-3 py-3 text-sm font-semibold text-gray-300 hover:bg-gray-800">Manquants</button>
-          <button type="button" data-tab="loans" aria-selected="false" class="tab-button rounded-lg px-3 py-3 text-sm font-semibold text-gray-300 hover:bg-gray-800">Prêts</button>
+        <section id="collection-overview" class="hero-panel enter mb-4 rounded-[1.75rem] border border-white/[0.07] p-5 sm:p-6">
+          <div class="relative z-10">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.24em] text-orange-300/70">Vue d'ensemble</p>
+                <h1 class="mt-1 text-2xl font-black tracking-tight">Bonjour, collectionneur.</h1>
+              </div>
+              <span id="overview-status" class="mt-1 inline-flex h-8 items-center rounded-full border border-emerald-300/10 bg-emerald-300/[0.06] px-3 text-[11px] font-bold text-emerald-300">
+                <span class="mr-2 h-1.5 w-1.5 rounded-full bg-emerald-400 pulse-dot"></span> Synchro
+              </span>
+            </div>
+            <div id="collection-metrics" class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div class="metric-card min-h-[78px] rounded-2xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Possédés</div><div class="mt-2 h-5 w-10 animate-pulse rounded bg-white/10"></div></div>
+              <div class="metric-card min-h-[78px] rounded-2xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Lus</div><div class="mt-2 h-5 w-10 animate-pulse rounded bg-white/10"></div></div>
+              <div class="metric-card min-h-[78px] rounded-2xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Dépensé</div><div class="mt-2 h-5 w-14 animate-pulse rounded bg-white/10"></div></div>
+              <div class="metric-card min-h-[78px] rounded-2xl p-3"><div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Valeur</div><div class="mt-2 h-5 w-14 animate-pulse rounded bg-white/10"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <nav class="fixed bottom-0 left-1/2 z-30 mb-3 flex w-[calc(100%-1.5rem)] max-w-[28rem] -translate-x-1/2 rounded-2xl border border-white/[0.08] bg-[#121218]/95 p-1.5 shadow-[0_18px_55px_rgba(0,0,0,.55)] backdrop-blur-xl sm:static sm:mb-4 sm:w-full sm:max-w-none sm:-translate-x-0 sm:grid sm:grid-cols-3 sm:rounded-[1.35rem]" aria-label="Sections">
+          <button type="button" data-tab="scanner" aria-selected="true" class="tab-button flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-orange-400 px-3 text-[10px] font-bold text-[#17120d] sm:h-12">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 12h8M12 8v8"/></svg>
+            Scanner
+          </button>
+          <button type="button" data-tab="missing" aria-selected="false" class="tab-button flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-[10px] font-bold text-stone-500 transition hover:text-stone-200 sm:h-12">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+            Manquants
+          </button>
+          <button type="button" data-tab="loans" aria-selected="false" class="tab-button flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-[10px] font-bold text-stone-500 transition hover:text-stone-200 sm:h-12">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12v18l-6-3-6 3V3Z"/><path d="M9 8h6"/></svg>
+            Prêts
+          </button>
         </nav>
 
         <section id="tab-scanner" class="tab-panel space-y-4">
-          <div class="rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5">
-            <h1 class="text-xl font-bold">Scanner un manga</h1>
-            <p class="mt-1 text-sm text-gray-400">Pointez la caméra vers le code-barres EAN-13 ou saisissez l'ISBN.</p>
-            <div class="mt-4">
-              <div id="reader" class="mx-auto min-h-0 max-w-md bg-gray-950"></div>
-              <div class="mt-3 grid grid-cols-2 gap-3">
-                <button id="start-camera" type="button" class="rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Activer la caméra</button>
-                <button id="stop-camera" type="button" class="rounded-lg border border-gray-700 px-4 py-3 font-semibold hover:bg-gray-800" disabled>Arrêter</button>
+          <div class="glass enter rounded-[1.75rem] p-4 sm:p-5">
+            <div class="mb-4 flex items-end justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-orange-300/70">Ajouter un tome</p>
+                <h1 class="mt-1 text-xl font-black">Scanner un manga</h1>
+              </div>
+              <span class="rounded-full border border-white/[0.07] bg-white/[0.03] px-3 py-1.5 text-[10px] font-bold text-stone-500">EAN-13</span>
+            </div>
+            <div>
+              <div class="reader-shell">
+                <div class="reader-grid"></div>
+                <div class="scan-line"></div>
+                <div id="reader" class="absolute inset-0 z-[2]"></div>
+              </div>
+              <div class="mt-3 grid grid-cols-[1fr_auto] gap-2.5">
+                <button id="start-camera" type="button" class="rounded-xl bg-orange-400 px-4 text-sm font-bold text-[#17120d] transition hover:bg-orange-300 active:scale-[.98]">Activer la caméra</button>
+                <button id="stop-camera" type="button" class="rounded-xl border border-white/10 bg-white/[0.035] px-4 text-sm font-bold text-stone-400 transition hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-40" disabled>Arrêter</button>
               </div>
             </div>
-            <form id="isbn-form" class="mt-5 flex gap-2">
+            <form id="isbn-form" class="mt-4 flex gap-2">
               <label class="sr-only" for="isbn-input">ISBN du manga</label>
-              <input id="isbn-input" name="isbn" inputmode="numeric" autocomplete="off" placeholder="ISBN-10 ou ISBN-13" class="min-w-0 flex-1 rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-white placeholder:text-gray-600">
-              <button type="submit" class="rounded-lg border border-gray-600 px-4 py-3 font-semibold hover:bg-gray-800">Vérifier</button>
+              <input id="isbn-input" name="isbn" inputmode="numeric" autocomplete="off" placeholder="Saisir un ISBN" class="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white placeholder:text-stone-600">
+              <button type="submit" class="rounded-xl border border-white/10 bg-white/[0.035] px-4 text-sm font-bold text-stone-300 transition hover:bg-white/[0.07]">Vérifier</button>
             </form>
           </div>
 
-          <div id="scan-result" class="hidden rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5"></div>
-          <form id="new-volume-form" class="hidden space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5">
-            <h2 class="text-lg font-bold">Ajouter le tome</h2>
-            <p id="metadata-note" class="text-sm text-gray-400"></p>
-            <label class="block text-sm text-gray-300" for="series-title">Titre de la série</label>
-            <input id="series-title" name="series-title" required class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+          <div id="scan-result" class="hidden glass rounded-[1.75rem] p-5"></div>
+          <form id="new-volume-form" class="hidden glass space-y-4 rounded-[1.75rem] p-5 sm:p-6">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-orange-300/70">Métadonnées</p>
+              <h2 class="mt-1 text-xl font-black">Ajouter le tome</h2>
+              <p id="metadata-note" class="mt-2 text-xs leading-5 text-stone-500"></p>
+            </div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500" for="series-title">Titre de la série</label>
+            <input id="series-title" name="series-title" required class="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-sm text-gray-300" for="volume-number">Numéro du tome</label>
-                <input id="volume-number" name="volume-number" type="number" min="1" step="1" required class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500" for="volume-number">Tome</label>
+                <input id="volume-number" name="volume-number" type="number" min="1" step="1" required class="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white">
               </div>
               <div>
-                <label class="block text-sm text-gray-300" for="publisher">Éditeur</label>
-                <input id="publisher" name="publisher" class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500" for="publisher">Éditeur</label>
+                <input id="publisher" name="publisher" class="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white">
               </div>
             </div>
-            <label class="block text-sm text-gray-300" for="volume-isbn">ISBN</label>
-            <input id="volume-isbn" name="volume-isbn" required readonly class="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3 text-gray-400">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500" for="volume-isbn">ISBN</label>
+            <input id="volume-isbn" name="volume-isbn" required readonly class="mt-2 w-full rounded-xl border border-white/[0.06] bg-white/[0.025] px-4 text-sm text-stone-400">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-sm text-gray-300" for="purchase-price">Prix payé (€)</label>
-                <input id="purchase-price" name="purchase-price" type="number" min="0" max="999.99" step="0.01" inputmode="decimal" class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500" for="purchase-price">Prix payé (€)</label>
+                <input id="purchase-price" name="purchase-price" type="number" min="0" max="999.99" step="0.01" inputmode="decimal" class="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white">
               </div>
               <div>
-                <label class="block text-sm text-gray-300" for="retail-price">Prix neuf (€)</label>
-                <input id="retail-price" name="retail-price" type="number" min="0" max="999.99" step="0.01" inputmode="decimal" class="mt-1 w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-3">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500" for="retail-price">Prix neuf (€)</label>
+                <input id="retail-price" name="retail-price" type="number" min="0" max="999.99" step="0.01" inputmode="decimal" class="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white">
               </div>
             </div>
-            <button type="submit" class="w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-gray-950 hover:bg-orange-400">Enregistrer dans ma collection</button>
+            <button type="submit" class="w-full rounded-xl bg-orange-400 px-4 font-bold text-[#17120d] transition hover:bg-orange-300 active:scale-[.98]">Enregistrer dans ma collection</button>
           </form>
         </section>
 
         <section id="tab-missing" class="tab-panel hidden">
-          <div class="mb-4 flex items-end justify-between gap-3">
+          <div class="mb-4 flex items-end justify-between gap-3 px-1">
             <div>
-              <h1 class="text-xl font-bold">Tomes manquants</h1>
-              <p class="mt-1 text-sm text-gray-400">Budget restant estimé à partir du prix neuf moyen connu.</p>
+              <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-orange-300/70">À compléter</p>
+              <h1 class="mt-1 text-2xl font-black">Tomes manquants</h1>
             </div>
-            <button type="button" data-refresh="missing" class="rounded-lg border border-gray-700 px-4 py-2 text-sm hover:bg-gray-800">Actualiser</button>
+            <button type="button" data-refresh="missing" class="rounded-xl border border-white/10 bg-white/[0.035] px-3 text-xs font-bold text-stone-400 transition hover:bg-white/[0.07]" aria-label="Actualiser les tomes manquants">Actualiser</button>
           </div>
           <div id="missing-list" class="space-y-3"></div>
         </section>
 
         <section id="tab-loans" class="tab-panel hidden">
-          <div class="mb-4 flex items-end justify-between gap-3">
+          <div class="mb-4 flex items-end justify-between gap-3 px-1">
             <div>
-              <h1 class="text-xl font-bold">Tomes prêtés</h1>
-              <p class="mt-1 text-sm text-gray-400">Retrouvez les mangas actuellement prêtés.</p>
+              <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-sky-300/70">En circulation</p>
+              <h1 class="mt-1 text-2xl font-black">Tomes prêtés</h1>
             </div>
-            <button type="button" data-refresh="loans" class="rounded-lg border border-gray-700 px-4 py-2 text-sm hover:bg-gray-800">Actualiser</button>
+            <button type="button" data-refresh="loans" class="rounded-xl border border-white/10 bg-white/[0.035] px-3 text-xs font-bold text-stone-400 transition hover:bg-white/[0.07]" aria-label="Actualiser les prêts">Actualiser</button>
           </div>
           <div id="loans-list" class="space-y-3"></div>
         </section>
@@ -156,6 +337,8 @@
       supabaseKey: document.getElementById("supabase-key"),
       authMessage: document.getElementById("auth-message"),
       appMessage: document.getElementById("app-message"),
+      collectionMetrics: document.getElementById("collection-metrics"),
+      overviewStatus: document.getElementById("overview-status"),
       isbnForm: document.getElementById("isbn-form"),
       isbnInput: document.getElementById("isbn-input"),
       scanResult: document.getElementById("scan-result"),
@@ -185,7 +368,8 @@
     function showScanMessage(message, isError) {
       elements.scanResult.replaceChildren();
       const paragraph = document.createElement("p");
-      paragraph.className = isError ? "text-sm text-red-300" : "text-sm text-gray-200";
+      paragraph.className = "enter rounded-xl border px-3 py-2.5 text-sm " +
+        (isError ? "border-red-400/10 bg-red-400/[0.06] text-red-300" : "border-white/[0.06] bg-white/[0.025] text-stone-300");
       paragraph.textContent = message;
       elements.scanResult.append(paragraph);
       elements.scanResult.classList.remove("hidden");
@@ -260,7 +444,7 @@
       setAuthenticated(authenticated);
       elements.signInForm.classList.toggle("hidden", false);
       if (authenticated) {
-        void refreshActiveTab();
+        void Promise.all([loadCollectionOverview(), refreshActiveTab()]);
       }
     }
 
@@ -270,8 +454,8 @@
         const selected = button.dataset.tab === tabName;
         button.setAttribute("aria-selected", String(selected));
         button.className = selected
-          ? "tab-button rounded-lg bg-orange-500 px-3 py-3 text-sm font-semibold text-gray-950"
-          : "tab-button rounded-lg px-3 py-3 text-sm font-semibold text-gray-300 hover:bg-gray-800";
+          ? "tab-button flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-orange-400 px-3 text-[10px] font-bold text-[#17120d] sm:h-12"
+          : "tab-button flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-3 text-[10px] font-bold text-stone-500 transition hover:text-stone-200 sm:h-12";
       });
       document.querySelectorAll(".tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.id !== "tab-" + tabName);
@@ -290,6 +474,44 @@
       }
     }
 
+    async function loadCollectionOverview() {
+      if (!client) return;
+      try {
+        const { data, error } = await client
+          .from("collection_summary")
+          .select("owned_count,read_count,total_spent,total_value");
+        if (error) throw error;
+        const totals = (data || []).reduce((summary, series) => ({
+          owned: summary.owned + Number(series.owned_count || 0),
+          read: summary.read + Number(series.read_count || 0),
+          spent: summary.spent + Number(series.total_spent || 0),
+          value: summary.value + Number(series.total_value || 0)
+        }), { owned: 0, read: 0, spent: 0, value: 0 });
+
+        elements.collectionMetrics.innerHTML = `
+          <article class="metric-card min-h-[78px] rounded-2xl p-3 enter">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Possédés</div>
+            <div class="mt-1 text-2xl font-black text-stone-100">${totals.owned}</div>
+          </article>
+          <article class="metric-card min-h-[78px] rounded-2xl p-3 enter">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Lus</div>
+            <div class="mt-1 text-2xl font-black text-emerald-300">${totals.read}</div>
+          </article>
+          <article class="metric-card min-h-[78px] rounded-2xl p-3 enter">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Dépensé</div>
+            <div class="mt-1 text-xl font-black text-orange-300">${formatPrice(totals.spent)} €</div>
+          </article>
+          <article class="metric-card col-span-2 min-h-[78px] rounded-2xl p-3 enter sm:col-span-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Valeur neuve</div>
+            <div class="mt-1 text-xl font-black text-sky-300">${formatPrice(totals.value)} €</div>
+          </article>`;
+        elements.overviewStatus.innerHTML = '<span class="mr-2 h-1.5 w-1.5 rounded-full bg-emerald-400 pulse-dot"></span> À jour';
+      } catch (error) {
+        elements.overviewStatus.innerHTML = '<span class="mr-2 h-1.5 w-1.5 rounded-full bg-red-400"></span> Hors ligne';
+        console.error("Vue d'ensemble indisponible :", error);
+      }
+    }
+
     async function loadMissingVolumes() {
       const { data, error } = await client
         .from("shopping_list_compact")
@@ -298,17 +520,22 @@
       if (error) throw error;
       elements.missingList.replaceChildren();
       if (!data || data.length === 0) {
-        elements.missingList.innerHTML = '<p class="rounded-xl border border-gray-800 bg-gray-900 p-4 text-gray-400">Aucun tome manquant connu.</p>';
+        elements.missingList.innerHTML = '<div class="glass enter rounded-[1.5rem] p-6 text-center"><div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-emerald-400/10 text-xl text-emerald-300">✓</div><p class="mt-3 font-bold">Votre étagère est complète</p><p class="mt-1 text-xs text-stone-500">Aucun tome manquant connu.</p></div>';
         return;
       }
       elements.missingList.innerHTML = data.map((item) => `
-        <article class="rounded-xl border border-gray-800 bg-gray-900 p-4">
+        <article class="glass enter rounded-[1.35rem] p-4">
           <div class="flex items-start justify-between gap-3">
-            <h2 class="font-semibold">${safeText(item.title)}</h2>
-            <span class="shrink-0 rounded-full bg-gray-800 px-3 py-1 text-xs">${Number(item.missing_count)} tome(s)</span>
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300/60">Collection</p>
+              <h2 class="mt-1 truncate font-black">${safeText(item.title)}</h2>
+            </div>
+            <span class="shrink-0 rounded-full border border-orange-300/10 bg-orange-300/[0.07] px-2.5 py-1 text-[10px] font-bold text-orange-200">${Number(item.missing_count)} tome(s)</span>
           </div>
-          <p class="mt-2 text-sm text-gray-400">Tomes : ${safeText(item.missing_numbers)}</p>
-          <p class="mt-2 text-sm text-orange-300">Budget estimé : ${formatPrice(item.estimated_cost)} €</p>
+          <div class="mt-3 flex items-end justify-between gap-3 border-t border-white/[0.06] pt-3">
+            <p class="text-xs text-stone-500">Tomes <span class="ml-1 font-bold text-stone-300">${safeText(item.missing_numbers)}</span></p>
+            <p class="text-right text-sm font-black text-orange-300">${formatPrice(item.estimated_cost)} €</p>
+          </div>
         </article>`).join("");
     }
 
@@ -321,16 +548,18 @@
       if (error) throw error;
       elements.loansList.replaceChildren();
       if (!data || data.length === 0) {
-        elements.loansList.innerHTML = '<p class="rounded-xl border border-gray-800 bg-gray-900 p-4 text-gray-400">Aucun tome prêté actuellement.</p>';
+        elements.loansList.innerHTML = '<div class="glass enter rounded-[1.5rem] p-6 text-center"><div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-sky-400/10 text-xl text-sky-300">⌁</div><p class="mt-3 font-bold">Aucun prêt en cours</p><p class="mt-1 text-xs text-stone-500">Tous vos tomes sont à portée de main.</p></div>';
         return;
       }
       elements.loansList.innerHTML = data.map((volume) => `
-        <article class="flex items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-900 p-4">
-          <div class="min-w-0">
-            <h2 class="truncate font-semibold">${safeText(volume.series?.title || "Série inconnue")} — tome ${Number(volume.volume_number)}</h2>
-            <p class="mt-1 text-sm text-gray-400">Prêté à ${safeText(volume.loaned_to)}${volume.loaned_at ? " · " + safeText(volume.loaned_at) : ""}</p>
+        <article class="glass enter flex items-center gap-3 rounded-[1.35rem] p-4">
+          <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sky-400/[0.08] text-lg text-sky-300">↗</div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-sky-300/60">Tome ${Number(volume.volume_number)}</p>
+            <h2 class="truncate font-black">${safeText(volume.series?.title || "Série inconnue")}</h2>
+            <p class="mt-1 truncate text-xs text-stone-500">Chez ${safeText(volume.loaned_to)}${volume.loaned_at ? " · " + safeText(volume.loaned_at) : ""}</p>
           </div>
-          <button type="button" data-return-volume="${safeText(volume.id)}" class="shrink-0 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold hover:bg-emerald-600">Rendu ✓</button>
+          <button type="button" data-return-volume="${safeText(volume.id)}" class="shrink-0 rounded-xl border border-emerald-300/10 bg-emerald-400/[0.08] px-3 text-xs font-bold text-emerald-300 transition hover:bg-emerald-400/[0.14]">Rendu ✓</button>
         </article>`).join("");
     }
 
@@ -433,11 +662,12 @@
       const status = volume.status === "owned" ? "Déjà possédé" : `Déjà enregistré · ${volume.status}`;
       const summary = document.createElement("div");
       summary.innerHTML = `
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <span class="inline-flex rounded-full bg-emerald-900 px-3 py-1 text-xs font-semibold text-emerald-200">${safeText(status)}</span>
-            <h2 class="mt-3 text-lg font-bold">${safeText(volume.series?.title || "Série inconnue")} — tome ${Number(volume.volume_number)}</h2>
-            <p class="mt-1 text-sm text-gray-400">${volume.is_read ? "Lu" : "Non lu"}${volume.loaned_to ? " · Prêté à " + safeText(volume.loaned_to) : ""}</p>
+        <div class="enter flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <span class="inline-flex rounded-full border border-emerald-300/10 bg-emerald-400/[0.08] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-300">${safeText(status)}</span>
+            <p class="mt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-orange-300/60">Tome ${Number(volume.volume_number)}</p>
+            <h2 class="mt-1 text-xl font-black">${safeText(volume.series?.title || "Série inconnue")}</h2>
+            <p class="mt-2 text-xs text-stone-500">${volume.is_read ? "✓ Lecture terminée" : "Lecture non terminée"}${volume.loaned_to ? " · Prêté à " + safeText(volume.loaned_to) : ""}</p>
           </div>
         </div>`;
       const actions = document.createElement("div");
@@ -445,21 +675,21 @@
       if (volume.status === "owned") {
         const readButton = document.createElement("button");
         readButton.type = "button";
-        readButton.className = "rounded-lg border border-gray-600 px-4 py-3 text-sm font-semibold hover:bg-gray-800";
+        readButton.className = "rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-bold text-stone-300 transition hover:bg-white/[0.07]";
         readButton.textContent = volume.is_read ? "Marquer non lu" : "Marquer lu";
         readButton.addEventListener("click", () => updateVolume(volume.id, { is_read: !volume.is_read }, "État de lecture mis à jour."));
         actions.append(readButton);
         if (volume.loaned_to) {
           const returnButton = document.createElement("button");
           returnButton.type = "button";
-          returnButton.className = "rounded-lg bg-emerald-700 px-4 py-3 text-sm font-semibold hover:bg-emerald-600";
+          returnButton.className = "rounded-xl border border-emerald-300/10 bg-emerald-400/[0.09] px-4 text-xs font-bold text-emerald-300 transition hover:bg-emerald-400/[0.15]";
           returnButton.textContent = "Rendu ✓";
           returnButton.addEventListener("click", () => updateVolume(volume.id, { loaned_to: null, loaned_at: null }, "Tome marqué comme rendu."));
           actions.append(returnButton);
         } else {
           const loanButton = document.createElement("button");
           loanButton.type = "button";
-          loanButton.className = "rounded-lg border border-gray-600 px-4 py-3 text-sm font-semibold hover:bg-gray-800";
+          loanButton.className = "rounded-xl border border-sky-300/10 bg-sky-400/[0.07] px-4 text-xs font-bold text-sky-300 transition hover:bg-sky-400/[0.13]";
           loanButton.textContent = "Enregistrer un prêt";
           loanButton.addEventListener("click", () => promptLoan(volume));
           actions.append(loanButton);
@@ -478,6 +708,7 @@
       }
       showMessage(successMessage, false);
       if (activeTab === "loans") await loadLoans();
+      await loadCollectionOverview();
       if (scannedIsbn) await processIsbn(scannedIsbn);
     }
 
@@ -619,6 +850,7 @@
         elements.newVolumeForm.classList.add("hidden");
         showScanMessage(`Tome ${volumeNumber} de « ${title} » ajouté à votre collection.`, false);
         showMessage("Ajout terminé.", false);
+        await loadCollectionOverview();
         if (navigator.vibrate) navigator.vibrate([45, 35, 45]);
       } catch (error) {
         showMessage("Ajout impossible : " + error.message, true);
@@ -656,7 +888,7 @@
       }
       setAuthenticated(true);
       showMessage("Connexion réussie.", false);
-      void refreshActiveTab();
+      void Promise.all([loadCollectionOverview(), refreshActiveTab()]);
     });
 
     elements.signOut.addEventListener("click", async () => {
@@ -681,7 +913,7 @@
       button.addEventListener("click", () => setActiveTab(button.dataset.tab));
     });
     document.querySelectorAll("[data-refresh]").forEach((button) => {
-      button.addEventListener("click", () => void refreshActiveTab());
+      button.addEventListener("click", () => void Promise.all([loadCollectionOverview(), refreshActiveTab()]));
     });
     elements.loansList.addEventListener("click", async (event) => {
       const button = event.target.closest("[data-return-volume]");
@@ -695,7 +927,7 @@
         return;
       }
       showMessage("Tome marqué comme rendu.", false);
-      await loadLoans();
+      await Promise.all([loadLoans(), loadCollectionOverview()]);
     });
 
     try {
